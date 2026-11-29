@@ -44,22 +44,24 @@ export default function AutomataViewerPage() {
         <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
           View-only mode: drag states to reposition layout for readability.
         </div>
-        <div className="flex min-h-[320px] flex-1 rounded-xl border border-slate-200 bg-white p-2">
-          {hasAutomata ? (
-            <AutomataCanvas
-              key={token ?? "no-token"}
-              alphabet={alphabet}
-              machine={machine}
-              readOnly
-              allowStateRepositionInReadOnly
-              initialAutomata={automata}
-              onChange={() => {}}
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-sm text-slate-500">
-              No automata data available for this view.
-            </div>
-          )}
+        <div className="relative min-h-[320px] flex-1 rounded-xl border border-slate-200 bg-white">
+          <div className="absolute inset-2">
+            {hasAutomata ? (
+              <AutomataCanvas
+                key={token ?? "no-token"}
+                alphabet={alphabet}
+                machine={machine}
+                readOnly
+                allowStateRepositionInReadOnly
+                initialAutomata={automata}
+                onChange={() => {}}
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-slate-500">
+                No automata data available for this view.
+              </div>
+            )}
+          </div>
         </div>
       </main>
     </div>
