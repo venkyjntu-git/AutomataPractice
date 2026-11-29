@@ -62,12 +62,12 @@ export default function TransitionDialog({ machine, initial, onConfirm, onCancel
   return (
     /* Backdrop */
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.25)' }}
       onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}
     >
       <div
-        className="bg-white rounded-xl shadow-2xl border border-slate-200 p-5 w-72"
+        className="max-h-[90dvh] w-full max-w-xs overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-2xl"
         onKeyDown={handleKeyDown}
       >
         <h3 className="text-sm font-semibold text-slate-700 mb-4">
@@ -166,16 +166,28 @@ function Field({ label, hint, value, onChange, inputRef }: FieldProps) {
   return (
     <div className="flex items-center gap-3">
       <span className="text-xs text-slate-500 w-20 shrink-0">{label}</span>
-      <div className="flex-1">
+      <div className="relative flex-1">
         <input
           ref={inputRef}
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={hint}
-          className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono
+          className="w-full border border-slate-300 rounded-lg pl-2.5 pr-8 py-1.5 text-xs font-mono
                      focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200"
         />
+        {/* Epsilon isn't on a keyboard — give a one-click way to insert it. */}
+        <button
+          type="button"
+          tabIndex={-1}
+          title="Insert ε (epsilon)"
+          onClick={() => onChange('ε')}
+          className="absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 rounded
+                     text-sm font-serif text-slate-400 hover:text-blue-600 hover:bg-blue-50
+                     transition"
+        >
+          ε
+        </button>
       </div>
     </div>
   )

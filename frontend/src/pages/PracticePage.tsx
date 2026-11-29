@@ -87,7 +87,8 @@ export default function PracticePage() {
       const qid = await generatePracticeQuestion(machine, key, {
         question_style: questionStyle,
         difficulty_tier: difficultyTier,
-        difficulty: difficultyTier === "any" ? difficulty || undefined : undefined,
+        difficulty:
+          difficultyTier === "any" ? difficulty || undefined : undefined,
       })
       if (historyOpen) {
         void (async () => {
@@ -99,7 +100,9 @@ export default function PracticePage() {
           }
         })()
       }
-      navigate(`/practice/question/${qid}`, { state: { practiceNavReset: true } })
+      navigate(`/practice/question/${qid}`, {
+        state: { practiceNavReset: true },
+      })
     } catch (e) {
       setBootError(
         detailFromAxios(e) ??
@@ -111,9 +114,9 @@ export default function PracticePage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center bg-gradient-to-b from-slate-100 via-slate-50 to-white px-4 py-10 sm:py-14">
+    <div className="flex min-h-dvh flex-col items-center bg-gradient-to-b from-slate-100 via-slate-50 to-white px-4 py-10 sm:py-14 lg:py-20">
       <div className="mb-8 flex w-full max-w-xl flex-col items-center gap-3 text-center">
-        <div className="flex w-full items-center justify-between gap-4">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
             Practice
           </h1>
@@ -141,31 +144,38 @@ export default function PracticePage() {
       )}
 
       {!machine ? (
-        <div className="flex flex-wrap items-center justify-center gap-8">
+        <div className="grid w-full max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8">
           {(
             [
-              ["DFA", DFA],
-              ["PDA", PDA],
-              ["TM", TM],
+              ["DFA", DFA, "One path per symbol — no ambiguity, no memory."],
+              [
+                "PDA",
+                PDA,
+                "Adds a stack — for languages that need to count or nest.",
+              ],
+              ["TM", TM, "Full read/write tape — the most general model."],
             ] as const
-          ).map(([m, Icon]) => (
+          ).map(([m, Icon, caption]) => (
             <button
               key={m}
               type="button"
               onClick={() => setMachine(m as Machine)}
-              className="rounded-xl border border-transparent p-0 transition hover:border-slate-200 hover:shadow-md"
+              className="w-full cursor-pointer rounded-xl border border-transparent p-0 text-center transition hover:-translate-y-0.5 hover:border-slate-200 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
             >
-              <Card className="items-center">
+              <Card className="h-full items-center">
                 <CardTitle>{m === "TM" ? "Turing Machine" : m}</CardTitle>
-                <CardContent>
+                <CardContent className="w-full [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:w-full [&_svg]:max-w-[16rem]">
                   <Icon />
+                  <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                    {caption}
+                  </p>
                 </CardContent>
               </Card>
             </button>
           ))}
         </div>
       ) : (
-        <div className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white/90 p-6 shadow-md shadow-slate-200/50 backdrop-blur-sm sm:p-8">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-md shadow-slate-200/50 backdrop-blur-sm sm:p-8">
           <p className="mb-5 text-center text-sm font-medium text-slate-700">
             Machine:{" "}
             <span className="rounded-full bg-slate-100 px-3 py-1 font-mono text-xs">
@@ -173,7 +183,9 @@ export default function PracticePage() {
             </span>
           </p>
 
-          <p className="mb-2 text-xs font-medium text-slate-600">Question style</p>
+          <p className="mb-2 text-xs font-medium text-slate-600">
+            Question style
+          </p>
           <div className="mb-4 flex flex-col gap-2">
             {STYLE_OPTIONS.map(({ value, label }) => (
               <label
@@ -196,9 +208,11 @@ export default function PracticePage() {
             Difficulty tier
           </label>
           <select
-            className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="mb-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             value={difficultyTier}
-            onChange={(e) => setDifficultyTier(e.target.value as DifficultyTier)}
+            onChange={(e) =>
+              setDifficultyTier(e.target.value as DifficultyTier)
+            }
           >
             {TIER_OPTIONS.map(({ value, label }) => (
               <option key={value} value={value}>
@@ -206,6 +220,11 @@ export default function PracticePage() {
               </option>
             ))}
           </select>
+          <p className="mb-4 text-xs text-slate-400">
+            {difficultyTier === "any"
+              ? "Any pulls from the full template range — narrow it below if you want."
+              : `Limits questions to the ${TIER_OPTIONS.find((t) => t.value === difficultyTier)?.label.toLowerCase()} tier.`}
+          </p>
 
           {difficultyTier === "any" && (
             <>
@@ -258,9 +277,11 @@ export default function PracticePage() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="flex max-h-[min(85vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200/60">
+          <div className="flex max-h-[min(85dvh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200/60">
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900">Question history</h2>
+              <h2 className="text-base font-semibold text-slate-900">
+                Question history
+              </h2>
               <button
                 type="button"
                 onClick={() => setHistoryOpen(false)}
@@ -272,14 +293,19 @@ export default function PracticePage() {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
               {historyError && (
-                <p className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+                <p
+                  className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+                  role="alert"
+                >
                   {historyError}
                 </p>
               )}
               {historyLoading ? (
                 <p className="text-sm text-slate-500">Loading…</p>
               ) : historyRows.length === 0 && !historyError ? (
-                <p className="text-sm text-slate-500">No questions in this session yet.</p>
+                <p className="text-sm text-slate-500">
+                  No questions in this session yet.
+                </p>
               ) : (
                 <ul className="space-y-2 pr-1">
                   {historyRows.map((r) => (
@@ -294,13 +320,22 @@ export default function PracticePage() {
                         }}
                         className="w-full rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-3 text-left text-sm transition hover:border-slate-200 hover:bg-white"
                       >
-                        <span className="font-mono text-xs text-slate-500">#{r.id}</span>{" "}
-                        <span className="font-medium text-slate-800">{r.machine}</span>
+                        <span className="font-mono text-xs text-slate-500">
+                          #{r.id}
+                        </span>{" "}
+                        <span className="font-medium text-slate-800">
+                          {r.machine}
+                        </span>
                         {r.difficulty != null && r.difficulty !== "" && (
-                          <span className="text-slate-400"> · diff {r.difficulty}</span>
+                          <span className="text-slate-400">
+                            {" "}
+                            · diff {r.difficulty}
+                          </span>
                         )}
                         {r.is_closure && (
-                          <span className="ml-1 text-xs font-medium text-amber-700">closure</span>
+                          <span className="ml-1 text-xs font-medium text-amber-700">
+                            closure
+                          </span>
                         )}
                         <span className="mt-1 block text-xs text-slate-500">
                           {new Date(r.generated_at).toLocaleString()}
