@@ -171,18 +171,18 @@ function TransitionEdge({
   const labelX = baseLabelX + committedX + (dragDelta?.x ?? 0)
   const labelY = baseLabelY + committedY + (dragDelta?.y ?? 0)
 
-  function handleLabelMouseDown(e: React.MouseEvent) {
+  function handleLabelPointerDown(e: React.PointerEvent) {
     e.preventDefault()
     e.stopPropagation()
     dragStart.current = { mx: e.clientX, my: e.clientY }
     setDragDelta({ x: 0, y: 0 })
 
-    function onMove(me: MouseEvent) {
+    function onMove(me: PointerEvent) {
       if (!dragStart.current) return
       setDragDelta({ x: me.clientX - dragStart.current.mx, y: me.clientY - dragStart.current.my })
     }
 
-    function onUp(me: MouseEvent) {
+    function onUp(me: PointerEvent) {
       if (dragStart.current) {
         const finalX = committedX + (me.clientX - dragStart.current.mx)
         const finalY = committedY + (me.clientY - dragStart.current.my)
@@ -190,12 +190,14 @@ function TransitionEdge({
       }
       dragStart.current = null
       setDragDelta(null)
-      document.removeEventListener('mousemove', onMove)
-      document.removeEventListener('mouseup', onUp)
+      document.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('pointercancel', onUp)
     }
 
-    document.addEventListener('mousemove', onMove)
-    document.addEventListener('mouseup', onUp)
+    document.addEventListener('pointermove', onMove)
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('pointercancel', onUp)
   }
 
   const strokeColor = selected ? '#3b82f6' : '#374151'
@@ -217,9 +219,10 @@ function TransitionEdge({
             transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
             pointerEvents: 'all',
             cursor: dragDelta ? 'grabbing' : 'grab',
+            touchAction: 'none',
           }}
           className="nodrag nopan"
-          onMouseDown={handleLabelMouseDown}
+          onPointerDown={handleLabelPointerDown}
         >
           <div className="group relative">
             <span

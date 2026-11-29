@@ -191,12 +191,12 @@ export default function SimulationPanel({
   const step = steps[Math.min(stepIndex, Math.max(0, steps.length - 1))]
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+    <div className="flex min-h-0 flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
           Controls
         </h3>
-        <p className="text-[10px] text-slate-400">
+        <p className="text-xs text-slate-400">
           NFA/PDA: trace is one witness path. Max input length {maxLength}.
         </p>
       </div>
@@ -212,7 +212,7 @@ export default function SimulationPanel({
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[12rem] flex-1">
-          <label className="mb-1 block text-[10px] font-medium text-slate-500">
+          <label className="mb-1 block text-xs font-medium text-slate-500">
             Custom input (empty string allowed)
           </label>
           <input
@@ -227,7 +227,7 @@ export default function SimulationPanel({
           type="button"
           disabled={loading}
           onClick={() => handleCustom()}
-          className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-wait"
         >
           {loading ? "Running…" : "Run custom"}
         </button>
@@ -261,12 +261,12 @@ export default function SimulationPanel({
       </div>
 
       <div className="border-t border-slate-200 pt-3">
-        <p className="mb-2 text-[10px] font-semibold text-slate-600">
+        <p className="mb-2 text-xs font-semibold text-slate-600">
           Run one testcase
         </p>
         <div className="flex flex-wrap items-end gap-2">
           <div>
-            <label className="mb-1 block text-[10px] font-medium text-slate-500">
+            <label className="mb-1 block text-xs font-medium text-slate-500">
               Suite
             </label>
             <select
@@ -285,7 +285,7 @@ export default function SimulationPanel({
             </select>
           </div>
           <div className="min-w-[12rem] flex-1">
-            <label className="mb-1 block text-[10px] font-medium text-slate-500">
+            <label className="mb-1 block text-xs font-medium text-slate-500">
               Testcase
             </label>
             <select
@@ -326,15 +326,15 @@ export default function SimulationPanel({
 
       {runs && runs.length > 0 && (
         <>
-          <div className="max-h-32 overflow-y-auto rounded border border-slate-200 bg-white">
-            <table className="w-full text-left text-[10px]">
+          <div className="max-h-40 overflow-auto rounded border border-slate-200 bg-white sm:max-h-32">
+            <table className="w-full min-w-[20rem] text-left text-xs">
               <thead className="sticky top-0 bg-slate-100 text-slate-500">
                 <tr>
-                  <th className="px-2 py-1">#</th>
-                  <th className="px-2 py-1">Input</th>
-                  <th className="px-2 py-1">Exp</th>
-                  <th className="px-2 py-1">Got</th>
-                  <th className="px-2 py-1">OK</th>
+                  <th className="px-2 py-1.5">#</th>
+                  <th className="px-2 py-1.5">Input</th>
+                  <th className="px-2 py-1.5">Exp</th>
+                  <th className="px-2 py-1.5">Got</th>
+                  <th className="px-2 py-1.5">OK</th>
                 </tr>
               </thead>
               <tbody>
@@ -342,30 +342,36 @@ export default function SimulationPanel({
                   <tr
                     key={`sim-run-${i}-${r.expected ?? "x"}-${r.input.slice(0, 24)}`}
                     className={
-                      i === selectedRun ? "bg-indigo-50" : "border-t border-slate-100"
+                      i === selectedRun
+                        ? "bg-indigo-50"
+                        : "border-t border-slate-100 hover:bg-slate-50"
                     }
                   >
-                    <td className="px-2 py-1">
+                    <td className="px-2 py-1.5">
                       <button
                         type="button"
-                        className="text-indigo-600 hover:underline"
+                        className={`rounded px-1.5 py-0.5 font-medium ${
+                          i === selectedRun
+                            ? "bg-indigo-600 text-white"
+                            : "text-indigo-600 hover:bg-indigo-100"
+                        }`}
                         onClick={() => setSelectedRun(i)}
                       >
                         {i + 1}
                       </button>
                     </td>
-                    <td className="max-w-[10rem] truncate px-2 py-1 font-mono" title={r.input}>
-                      {r.input}
+                    <td className="max-w-[10rem] truncate px-2 py-1.5 font-mono" title={r.input}>
+                      {r.input || "ε"}
                     </td>
-                    <td className="px-2 py-1">{r.expected ?? "—"}</td>
-                    <td className="px-2 py-1">{r.got}</td>
-                    <td className="px-2 py-1">
+                    <td className="px-2 py-1.5">{r.expected ?? "—"}</td>
+                    <td className="px-2 py-1.5">{r.got}</td>
+                    <td className="px-2 py-1.5">
                       {r.correct == null ? (
                         "—"
                       ) : r.correct ? (
-                        <span className="text-green-600">✓</span>
+                        <span className="font-semibold text-green-600">✓</span>
                       ) : (
-                        <span className="text-red-600">✗</span>
+                        <span className="font-semibold text-red-600">✗</span>
                       )}
                     </td>
                   </tr>
@@ -375,11 +381,13 @@ export default function SimulationPanel({
           </div>
 
           {currentRun && (
-            <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
-              <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-600">
+            <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                 <span>
                   String:{" "}
-                  <span className="font-mono text-slate-800">{currentRun.input}</span>
+                  <span className="font-mono text-slate-800">
+                    {currentRun.input || "ε"}
+                  </span>
                 </span>
                 {currentRun.expected != null && (
                   <span>
@@ -387,59 +395,80 @@ export default function SimulationPanel({
                   </span>
                 )}
               </div>
-              <p className="text-[10px] text-slate-500">{currentRun.final_reason}</p>
+              <p className="text-xs text-slate-500">{currentRun.final_reason}</p>
+
+              {/* Playback progress bar */}
+              {steps.length > 0 && (
+                <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    style={{
+                      width: `${((stepIndex + 1) / steps.length) * 100}%`,
+                    }}
+                  />
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="rounded border border-slate-300 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100"
+                  title="Step back"
+                  className="flex items-center gap-1 rounded border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
                   onClick={() => {
                     setStepIndex((i) => Math.max(0, i - 1))
                     setPlaying(false)
                   }}
+                  disabled={steps.length === 0 || stepIndex === 0}
                 >
-                  Step back
+                  ◀ Back
                 </button>
                 <button
                   type="button"
-                  className="rounded border border-slate-300 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100"
+                  title="Step forward"
+                  className="flex items-center gap-1 rounded border border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40"
                   onClick={() => {
                     setStepIndex((i) => Math.min(steps.length - 1, i + 1))
                     setPlaying(false)
                   }}
-                  disabled={steps.length === 0}
+                  disabled={steps.length === 0 || stepIndex >= steps.length - 1}
                 >
-                  Step forward
+                  Forward ▶
                 </button>
+                {playing ? (
+                  <button
+                    type="button"
+                    title="Pause playback"
+                    className="flex items-center gap-1 rounded bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                    onClick={() => setPlaying(false)}
+                  >
+                    ⏸ Pause
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    title="Play through steps"
+                    className="flex items-center gap-1 rounded bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
+                    onClick={() => {
+                      if (stepIndex >= steps.length - 1) setStepIndex(0)
+                      setPlaying(true)
+                    }}
+                    disabled={steps.length === 0}
+                  >
+                    ▶ Play
+                  </button>
+                )}
                 <button
                   type="button"
-                  className="rounded bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-emerald-700"
-                  onClick={() => {
-                    if (stepIndex >= steps.length - 1) setStepIndex(0)
-                    setPlaying(true)
-                  }}
-                  disabled={steps.length === 0}
-                >
-                  Play
-                </button>
-                <button
-                  type="button"
-                  className="rounded bg-slate-700 px-2 py-1 text-[10px] font-semibold text-white hover:bg-slate-800"
-                  onClick={() => setPlaying(false)}
-                >
-                  Stop
-                </button>
-                <button
-                  type="button"
-                  className="rounded border border-slate-300 bg-white px-2 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-50"
+                  title="Reset to first step"
+                  className="rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   onClick={() => {
                     setStepIndex(0)
                     setPlaying(false)
                   }}
                 >
-                  Reset
+                  ↺ Reset
                 </button>
-                <label className="flex items-center gap-1 text-[10px] text-slate-500">
+                <label className="flex items-center gap-1.5 text-xs text-slate-500">
                   Speed
                   <input
                     type="range"
@@ -449,34 +478,34 @@ export default function SimulationPanel({
                     value={speedMs}
                     onChange={(e) => setSpeedMs(Number(e.target.value))}
                   />
-                  <span>{speedMs}ms</span>
+                  <span className="w-12 shrink-0 font-mono">{speedMs}ms</span>
                 </label>
-                <span className="text-[10px] text-slate-400">
+                <span className="ml-auto rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500">
                   Step {Math.min(stepIndex + 1, Math.max(1, steps.length))} / {steps.length}
                 </span>
               </div>
 
               {step && (
-                <div className="rounded border border-slate-100 bg-slate-50 px-2 py-2 font-mono text-[10px] leading-relaxed text-slate-700">
-                  <div className="mb-1 text-[9px] uppercase text-slate-400">
+                <div className="rounded border border-slate-100 bg-slate-50 px-2.5 py-2 font-mono text-xs leading-relaxed text-slate-700">
+                  <div className="mb-1 text-[10px] font-sans uppercase tracking-wide text-slate-400">
                     {step.kind} · {step.note}
                   </div>
                   {machine === "PDA" && step.stack && (
-                    <div className="mb-1 flex gap-2">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
                       <span className="text-slate-500">Stack (bottom→top):</span>
-                      <span>{step.stack.join(" ") || "ε"}</span>
+                      <span className="font-semibold">{step.stack.join(" ") || "ε"}</span>
                     </div>
                   )}
                   {machine === "TM" && step.tape && step.head != null && (
-                    <div className="flex flex-wrap items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-slate-500">Tape:</span>
                       {step.tape.map((cell, i) => (
                         <span
                           key={`${i}-${cell}`}
                           className={
                             i === step.head
-                              ? "rounded border-2 border-amber-500 bg-amber-50 px-1"
-                              : "rounded border border-slate-200 px-1"
+                              ? "rounded border-2 border-amber-500 bg-amber-50 px-1.5 py-0.5 font-semibold"
+                              : "rounded border border-slate-200 px-1.5 py-0.5"
                           }
                         >
                           {cell === "_" ? "␣" : cell}
@@ -486,13 +515,13 @@ export default function SimulationPanel({
                     </div>
                   )}
                   {(machine === "DFA" || machine === "NFA") && (
-                    <div>
-                      <span className="text-slate-500">Remaining:</span>{" "}
-                      <span className="text-slate-800">
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <span className="text-slate-500">Remaining:</span>
+                      <span className="font-semibold text-slate-800">
                         {step.remaining_input === "" ? "ε" : step.remaining_input}
                       </span>
                       {step.active_states && step.active_states.length > 0 && (
-                        <span className="ml-2 text-slate-500">
+                        <span className="text-slate-500">
                           states [{step.active_states.join(", ")}]
                         </span>
                       )}

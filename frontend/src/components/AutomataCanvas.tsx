@@ -233,6 +233,7 @@ export default function AutomataCanvas({
   const [menu, setMenu] = useState<CtxMenu | null>(null)
   const [pendingTx, setPendingTx] = useState<PendingTx | null>(null)
   const [editingTx, setEditingTx] = useState<EditingTx | null>(null)
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const rfRef = useRef<ReactFlowInstance | null>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
   /** Avoid infinite parent↔child loops when `onChange` is an inline function each render. */
@@ -242,6 +243,8 @@ export default function AutomataCanvas({
   }, [onChange])
   /** Skip re-applying the same readOnly payload when the parent passes a new object reference. */
   const lastReadonlyInitialSig = useRef<string>("")
+  /** Track initialAutomata signature in edit mode so Clear / edit actions aren't overwritten by initialAutomata. */
+  const lastSeededEditModeSig = useRef<string>("")
 
   const handleNodesChange = useCallback(
     (changes: NodeChange<Node>[]) => {
@@ -278,15 +281,22 @@ export default function AutomataCanvas({
     queueMicrotask(() => rfRef.current?.fitView({ padding: 0.2 }))
   }, [readOnly, initialAutomata, machine, setNodes, setEdges])
 
-  // Edit mode: seed once from initialAutomata while the graph is still empty (parent can remount with key to reset).
+  // Edit mode: seed once from initialAutomata when provided (parent can remount with key to reset).
   useEffect(() => {
     if (readOnly || !initialAutomata?.states?.length) return
-    if (nodes.length > 0 || edges.length > 0) return
+    let sig: string
+    try {
+      sig = JSON.stringify(initialAutomata)
+    } catch {
+      sig = ""
+    }
+    if (sig && lastSeededEditModeSig.current === sig) return
+    lastSeededEditModeSig.current = sig
     const { nodes: n, edges: e } = payloadToFlow(machine, initialAutomata)
     setNodes(n)
     setEdges(e)
     queueMicrotask(() => rfRef.current?.fitView({ padding: 0.2 }))
-  }, [readOnly, initialAutomata, machine, nodes.length, edges.length, setNodes, setEdges])
+  }, [readOnly, initialAutomata, machine, setNodes, setEdges])
 
   // ── Simulation: mark active state for highlight ───────────────────────────
   useEffect(() => {
@@ -554,10 +564,26 @@ export default function AutomataCanvas({
     setPendingTx({ connection })
   }, [])
 
-  // Right-click → context menu
-  const onNodeContextMenu = useCallback((e: React.MouseEvent, node: Node) => {
-    e.preventDefault()
-    setMenu({ nodeId: node.id, x: e.clientX, y: e.clientY })
+  // Context menu — clamp to viewport so it never renders off-screen on phones.
+  const openNodeMenu = useCallback((nodeId: string, clientX: number, clientY: number) => {
+    const width = 220
+    const height = 260
+    const x = Math.max(8, Math.min(clientX, window.innerWidth - width - 8))
+    const y = Math.max(8, Math.min(clientY, window.innerHeight - height - 8))
+    setMenu({ nodeId, x, y })
+  }, [])
+
+  // Right-click (desktop) and long-press contextmenu (touch) → context menu
+  const onNodeContextMenu = useCallback(
+    (e: React.MouseEvent, node: Node) => {
+      e.preventDefault()
+      openNodeMenu(node.id, e.clientX, e.clientY)
+    },
+    [openNodeMenu]
+  )
+
+  const onSelectionChange = useCallback((params: { nodes: Node[] }) => {
+    setSelectedNodeId(params.nodes[0]?.id ?? null)
   }, [])
 
   const closeMenu = useCallback(() => setMenu(null), [])
@@ -611,10 +637,7 @@ export default function AutomataCanvas({
   }
 
   return (
-    <div
-      className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white"
-      style={{ height: "100%", minHeight: 480 }}
-    >
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
       {readOnly && (
         <div className="shrink-0 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-center text-xs font-medium text-amber-900">
           View only — submission preview
@@ -622,33 +645,80 @@ export default function AutomataCanvas({
       )}
       {/* ── JFLAP-style toolbar ─────────────────────────────────────────── */}
       <div
-        className={`flex shrink-0 items-center gap-1 border-b border-slate-200 bg-slate-100 px-2 py-1.5 ${readOnly ? "hidden" : ""}`}
+        className={`flex shrink-0 flex-wrap items-center gap-1 border-b border-slate-200 bg-slate-100 px-2 py-1.5 ${readOnly ? "hidden" : ""}`}
       >
         {TOOLS.map((t) => (
           <button
             key={t.mode}
             title={t.hint}
+            aria-label={t.label}
             onClick={() => setMode(t.mode)}
             className={[
-              "flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all",
+              "flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3",
               mode === t.mode
                 ? "border-blue-700 bg-blue-600 text-white shadow-inner"
                 : "border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-50",
             ].join(" ")}
           >
             {t.icon}
-            {t.label}
+            <span className="hidden sm:inline">{t.label}</span>
           </button>
         ))}
 
-        {/* Separator + current mode hint */}
-        <span className="ml-3 hidden text-xs text-slate-400 italic sm:block">
+        {selectedNodeId && mode === "select" && (
+          <button
+            type="button"
+            aria-label="State options"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect()
+              openNodeMenu(selectedNodeId, rect.left, rect.bottom + 6)
+            }}
+            className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 sm:px-3 lg:hidden"
+          >
+            <span aria-hidden>⋯</span>
+            <span className="hidden sm:inline">State options</span>
+          </button>
+        )}
+
+        <span className="mx-1 h-6 w-px shrink-0 bg-slate-300" />
+
+        <button
+          type="button"
+          title="Fit diagram to view"
+          onClick={() => rfRef.current?.fitView({ padding: 0.2, duration: 200 })}
+          className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-all hover:border-slate-400 hover:bg-slate-50 sm:px-3"
+        >
+          ⤢ Fit view
+        </button>
+        <button
+          type="button"
+          title="Delete every state and transition"
+          disabled={nodes.length === 0}
+          onClick={() => {
+            if (nodes.length === 0) return
+            if (!window.confirm("Clear the whole diagram? This can't be undone.")) return
+            setNodes([])
+            setEdges([])
+          }}
+          className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-all hover:border-red-300 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
+        >
+          ✕ Clear
+        </button>
+
+        {/* Current mode hint — always visible so it doesn't disappear on small screens */}
+        <span className="ml-2 basis-full text-xs text-slate-400 italic sm:ml-3 sm:basis-auto">
           {TOOLS.find((t) => t.mode === mode)?.hint}
         </span>
 
-        {/* Alphabet badge */}
-        <span className="ml-auto rounded border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-500">
-          Σ = {"{" + alphabet.join(", ") + "}"}
+        {/* State/edge counts + alphabet badge */}
+        <span className="ml-auto flex items-center gap-2">
+          <span className="hidden rounded border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-500 sm:inline-block">
+            {nodes.length} state{nodes.length === 1 ? "" : "s"} · {edges.length} transition
+            {edges.length === 1 ? "" : "s"}
+          </span>
+          <span className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-500">
+            Σ = {"{" + alphabet.join(", ") + "}"}
+          </span>
         </span>
       </div>
 
@@ -673,6 +743,7 @@ export default function AutomataCanvas({
           onNodeDoubleClick={readOnly ? undefined : onNodeDoubleClick}
           onEdgeDoubleClick={readOnly ? undefined : onEdgeDoubleClick}
           onNodeContextMenu={readOnly ? undefined : onNodeContextMenu}
+          onSelectionChange={readOnly ? undefined : onSelectionChange}
           onInit={(inst) => {
             rfRef.current = inst
           }}
@@ -713,13 +784,13 @@ export default function AutomataCanvas({
 
           <Background gap={24} color="#e2e8f0" />
           <Controls showInteractive={false} />
-          <MiniMap zoomable pannable nodeColor="#e2e8f0" />
+          <MiniMap className="hidden sm:block" zoomable pannable nodeColor="#e2e8f0" />
         </ReactFlow>
 
         {/* ── Context menu ─────────────────────────────────────────────── */}
         {menu && menuNode && (
           <div
-            className="fixed z-50 min-w-[200px] rounded-xl border border-slate-200 bg-white py-1.5 text-sm shadow-2xl"
+            className="fixed z-50 max-h-[60dvh] min-w-[200px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 text-sm shadow-2xl"
             style={{ left: menu.x, top: menu.y }}
             onClick={(e) => e.stopPropagation()}
           >

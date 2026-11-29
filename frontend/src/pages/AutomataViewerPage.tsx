@@ -27,22 +27,24 @@ export default function AutomataViewerPage() {
     [automata]
   )
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
-        <h1 className="text-base font-semibold text-slate-800">{title}</h1>
+    <div className="flex min-h-dvh flex-col bg-slate-50">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+        <h1 className="min-w-0 truncate text-sm font-semibold text-slate-800 sm:text-base">
+          {title}
+        </h1>
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+          className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
         >
           Back
         </button>
       </header>
-      <main className="mx-auto max-w-6xl p-6">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col p-4 sm:p-6 xl:max-w-7xl">
         <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
           View-only mode: drag states to reposition layout for readability.
         </div>
-        <div className="h-[calc(100vh-10.5rem)] min-h-[360px] rounded-xl border border-slate-200 bg-white p-2">
+        <div className="flex min-h-[320px] flex-1 rounded-xl border border-slate-200 bg-white p-2">
           {hasAutomata ? (
             <AutomataCanvas
               key={token ?? "no-token"}
